@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture - terraform-azure-virtual-machine-linux</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0c0b;color:#f5f2eb;font-family:'Courier New',monospace;line-height:1.7}
+a{color:#c8420a;text-decoration:none}a:hover{text-decoration:underline}
+.container{max-width:1200px;margin:0 auto;padding:2rem}
+.badge{display:inline-block;background:#0078D4;color:#fff;padding:0.3rem 1rem;border-radius:4px;font-size:0.85rem;margin-bottom:1.5rem}
+h1{font-size:2.2rem;color:#c8420a;border-bottom:2px solid #c8420a;padding-bottom:0.5rem;margin-bottom:1.5rem}
+h2{font-size:1.5rem;color:#c8420a;margin:2rem 0 1rem;border-left:4px solid #c8420a;padding-left:0.75rem}
+h3{font-size:1.1rem;color:#f5f2eb;margin:1.2rem 0 0.5rem}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1rem 0}
+.card{background:#161816;border:1px solid #2a2d2a;border-radius:8px;padding:1.2rem;transition:border-color 0.2s}.card:hover{border-color:#c8420a}
+.card .num{font-size:2rem;color:#c8420a;font-weight:bold}
+.card .label{color:#a0a0a0;font-size:0.85rem}
+.card .value{color:#f5f2eb;font-size:1rem;margin-top:0.25rem}
+.arch-diagram{background:#161816;border:1px solid #2a2d2a;border-radius:8px;padding:2rem;margin:1rem 0;overflow-x:auto}
+.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0.5rem;margin:0.75rem 0}
+.flow-box{background:#1e201e;border:2px solid #c8420a;border-radius:6px;padding:0.6rem 1.2rem;text-align:center;min-width:140px;font-size:0.85rem}
+.flow-box.accent{background:#c8420a;color:#fff;border-color:#c8420a}
+.flow-box.blue{border-color:#0078D4;background:#0a1628}
+.flow-box.green{border-color:#27AE60;background:#0a1e12}
+.flow-box.yellow{border-color:#F39C12;background:#1e1a0a}
+.flow-box.red{border-color:#E74856;background:#1e0a0e}
+.flow-arrow{color:#c8420a;font-size:1.5rem}
+.flow-arrow-down{text-align:center;color:#c8420a;font-size:1.5rem;margin:0.25rem 0}
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:0.85rem}
+th{background:#1a1c1a;color:#c8420a;text-align:left;padding:0.6rem;border:1px solid #2a2d2a}
+td{padding:0.6rem;border:1px solid #2a2d2a;color:#f5f2eb}
+tr:nth-child(even){background:#131513}
+code{background:#1a1c1a;padding:0.15rem 0.4rem;border-radius:3px;font-size:0.85rem;color:#c8420a}
+pre{background:#1a1c1a;padding:1rem;border-radius:6px;overflow-x:auto;margin:0.5rem 0;font-size:0.82rem;color:#f5f2eb;border:1px solid #2a2d2a}
+.checklist{list-style:none;padding:0}.checklist li{padding:0.4rem 0;border-bottom:1px solid #1a1c1a}
+.checklist li::before{content:"[ ] ";color:#c8420a;font-weight:bold}
+.section{margin-bottom:2.5rem}
+footer{border-top:1px solid #2a2d2a;padding-top:1.5rem;margin-top:3rem;color:#666;font-size:0.8rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="container">
+
+<span class="badge">Microsoft Azure</span>
+<h1>terraform-azure-virtual-machine-linux</h1>
+
+<div class="section">
+<h2>Executive Summary</h2>
+<p>This Terraform module deploys Azure Linux Virtual Machines with SSH key authentication, managed OS and data disks with optional encryption, Azure Monitor Agent with data collection rule association, custom VM extensions, boot diagnostics, managed identity (SystemAssigned/UserAssigned), availability zone placement, cloud-init support, and Azure Backup integration via Recovery Services Vault. The module provides a secure, production-ready Linux compute foundation with built-in monitoring and backup capabilities.</p>
+</div>
+
+<div class="section">
+<h2>Overview</h2>
+<div class="card-grid">
+<div class="card"><div class="num">6</div><div class="label">Resource Types</div><div class="value">VM, OS Disk, Data Disks, Extensions, DCR, Backup</div></div>
+<div class="card"><div class="num">SSH</div><div class="label">Authentication</div><div class="value">SSH key auth, password disabled by default</div></div>
+<div class="card"><div class="num">Ubuntu</div><div class="label">Default Image</div><div class="value">22.04 LTS Gen2</div></div>
+<div class="card"><div class="num">20</div><div class="label">Input Variables</div><div class="value">Fully configurable</div></div>
+<div class="card"><div class="num">6</div><div class="label">Outputs</div><div class="value">VM ID, name, IPs, identity, disk IDs</div></div>
+<div class="card"><div class="num">AMA</div><div class="label">Monitoring</div><div class="value">Azure Monitor Agent enabled by default</div></div>
+</div>
+</div>
+
+<div class="section">
+<h2>Architecture Diagram</h2>
+<div class="arch-diagram">
+<div class="flow-row">
+<div class="flow-box accent">Linux Virtual Machine</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box blue">OS Disk (Encrypted)</div>
+<div class="flow-box">SSH Key Auth</div>
+<div class="flow-box green">Managed Identity</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box blue">Data Disk 1</div>
+<div class="flow-box blue">Data Disk 2</div>
+<div class="flow-box blue">Data Disk N</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box green">Azure Monitor Agent</div>
+<div class="flow-box green">Custom Extensions</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box yellow">Data Collection Rules</div>
+<div class="flow-arrow">&#9654;</div>
+<div class="flow-box yellow">Log Analytics</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box red">Recovery Services Vault</div>
+<div class="flow-arrow">&#9654;</div>
+<div class="flow-box red">Backup Policy</div>
+</div>
+<div class="flow-arrow-down">&#9660;</div>
+<div class="flow-row">
+<div class="flow-box">Boot Diagnostics</div>
+<div class="flow-box">Cloud-Init (custom_data)</div>
+<div class="flow-box">Availability Zone</div>
+</div>
+</div>
+</div>
+
+<div class="section">
+<h2>Component Breakdown</h2>
+<h3>Linux Virtual Machine</h3>
+<p>Core compute resource with configurable size (default Standard_D2s_v3), admin username, SSH public key authentication (password auth disabled by default), network interface attachment, availability zone placement, cloud-init via custom_data, and AutomaticByPlatform patch mode.</p>
+<h3>OS Disk</h3>
+<p>Managed OS disk with configurable caching (ReadWrite), storage type (Premium_LRS), size (30 GB default), and optional Disk Encryption Set integration for CMK encryption.</p>
+<h3>Data Disks</h3>
+<p>Map-based configuration for additional managed data disks. Each disk supports configurable size, storage type (Premium_LRS), caching (ReadOnly), LUN assignment, create option, and shares the VM's availability zone and encryption settings.</p>
+<h3>Azure Monitor Agent</h3>
+<p>Auto-installed AzureMonitorLinuxAgent extension (enabled by default) with auto-upgrade. Associates with Data Collection Rules for log and metric forwarding to Log Analytics.</p>
+<h3>Custom Extensions</h3>
+<p>Flexible extension framework supporting any VM extension with configurable publisher, type, version, settings, and protected settings. Depends on Monitor Agent to ensure proper ordering.</p>
+<h3>Azure Backup</h3>
+<p>Optional backup protection via Recovery Services Vault with configurable backup policy. Attaches the VM as a protected resource.</p>
+</div>
+
+<div class="section">
+<h2>Data Flow</h2>
+<ol style="padding-left:1.5rem">
+<li>VM boots from source image (Ubuntu 22.04 LTS Gen2 by default)</li>
+<li>Cloud-init executes custom_data for initial configuration</li>
+<li>SSH key authentication secures admin access</li>
+<li>Data disks are attached at specified LUNs</li>
+<li>Azure Monitor Agent collects logs and metrics per Data Collection Rules</li>
+<li>Telemetry flows to Log Analytics workspace</li>
+<li>Boot diagnostics capture serial console output</li>
+<li>Azure Backup takes scheduled snapshots per backup policy</li>
+<li>Managed identity enables secure access to other Azure resources</li>
+</ol>
+</div>
+
+<div class="section">
+<h2>Security Controls</h2>
+<table>
+<tr><th>Control</th><th>Implementation</th></tr>
+<tr><td>Authentication</td><td>SSH public key only, password authentication disabled by default</td></tr>
+<tr><td>Disk Encryption</td><td>Optional Disk Encryption Set for OS and data disks (CMK)</td></tr>
+<tr><td>Identity</td><td>SystemAssigned (default) and UserAssigned managed identities</td></tr>
+<tr><td>Patch Management</td><td>AutomaticByPlatform patch mode for Azure-managed patching</td></tr>
+<tr><td>Monitoring</td><td>Azure Monitor Agent with Data Collection Rules (enabled by default)</td></tr>
+<tr><td>Backup</td><td>Azure Backup via Recovery Services Vault</td></tr>
+<tr><td>Network</td><td>Controlled via network interface IDs (external NIC/NSG management)</td></tr>
+<tr><td>Boot Diagnostics</td><td>Enabled by default for troubleshooting</td></tr>
+</table>
+</div>
+
+<div class="section">
+<h2>Industry Adaptation</h2>
+<div class="card-grid">
+<div class="card"><h3>Web Servers</h3><p>Ubuntu LTS with cloud-init for Nginx/Apache setup, data disks for content, AMA for access logs, zone placement for HA behind load balancer.</p></div>
+<div class="card"><h3>Database Servers</h3><p>Premium SSD data disks with ReadOnly caching, large VM sizes, disk encryption, backup enabled with RPO-aligned policy, monitoring for performance.</p></div>
+<div class="card"><h3>DevOps Agents</h3><p>Cloud-init for agent bootstrap, custom extensions for tooling, SystemAssigned identity for Azure resource access, no backup needed.</p></div>
+<div class="card"><h3>Security / Compliance</h3><p>Disk Encryption Sets with CMK, password auth disabled, AMA with security-focused DCR, backup with long retention, zone-redundant placement.</p></div>
+</div>
+</div>
+
+<div class="section">
+<h2>Production Readiness Checklist</h2>
+<ul class="checklist">
+<li>Use SSH key authentication (password disabled by default)</li>
+<li>Enable disk encryption with Disk Encryption Set</li>
+<li>Place VM in an availability zone for HA</li>
+<li>Enable Azure Monitor Agent with appropriate DCR</li>
+<li>Configure boot diagnostics for troubleshooting</li>
+<li>Enable Azure Backup with appropriate retention policy</li>
+<li>Use Premium_LRS for production OS and data disks</li>
+<li>Configure managed identity for Azure resource access</li>
+<li>Use cloud-init for repeatable configuration</li>
+<li>Apply resource tags for governance and cost tracking</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>Configuration Reference</h2>
+<h3>Required Variables</h3>
+<table>
+<tr><th>Variable</th><th>Type</th><th>Description</th></tr>
+<tr><td><code>name</code></td><td>string</td><td>VM name</td></tr>
+<tr><td><code>resource_group_name</code></td><td>string</td><td>Target resource group</td></tr>
+<tr><td><code>location</code></td><td>string</td><td>Azure region</td></tr>
+<tr><td><code>admin_ssh_public_key</code></td><td>string</td><td>SSH public key for authentication</td></tr>
+<tr><td><code>network_interface_ids</code></td><td>list(string)</td><td>NIC IDs to attach</td></tr>
+</table>
+<h3>Key Optional Variables</h3>
+<table>
+<tr><th>Variable</th><th>Type</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>size</code></td><td>string</td><td>Standard_D2s_v3</td><td>VM size</td></tr>
+<tr><td><code>admin_username</code></td><td>string</td><td>azureadmin</td><td>Admin user</td></tr>
+<tr><td><code>os_disk_type</code></td><td>string</td><td>Premium_LRS</td><td>OS disk storage type</td></tr>
+<tr><td><code>os_disk_size_gb</code></td><td>number</td><td>30</td><td>OS disk size</td></tr>
+<tr><td><code>data_disks</code></td><td>map(object)</td><td>{}</td><td>Data disk configurations</td></tr>
+<tr><td><code>enable_azure_monitor_agent</code></td><td>bool</td><td>true</td><td>Install AMA</td></tr>
+<tr><td><code>enable_backup</code></td><td>bool</td><td>false</td><td>Enable Azure Backup</td></tr>
+<tr><td><code>extensions</code></td><td>map(object)</td><td>{}</td><td>Custom extensions</td></tr>
+</table>
+<h3>Outputs</h3>
+<table>
+<tr><th>Output</th><th>Description</th></tr>
+<tr><td><code>vm_id</code></td><td>VM resource ID</td></tr>
+<tr><td><code>vm_name</code></td><td>VM name</td></tr>
+<tr><td><code>private_ip_address</code></td><td>Primary private IP</td></tr>
+<tr><td><code>public_ip_address</code></td><td>Primary public IP</td></tr>
+<tr><td><code>identity</code></td><td>Managed identity block</td></tr>
+<tr><td><code>data_disk_ids</code></td><td>Map of data disk names to IDs</td></tr>
+</table>
+</div>
+
+<div class="section">
+<h2>Deployment</h2>
+<pre>
+# Initialize Terraform
+terraform init
+
+# Preview changes
+terraform plan -out=tfplan
+
+# Apply configuration
+terraform apply tfplan
+</pre>
+<h3>Prerequisites</h3>
+<ul style="padding-left:1.5rem;margin-top:0.5rem">
+<li>Terraform >= 1.5.0</li>
+<li>AzureRM provider >= 3.80.0</li>
+<li>Existing Resource Group, VNet, Subnet, and NIC</li>
+<li>SSH public key for admin authentication</li>
+<li>For backup: Recovery Services Vault and backup policy</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>Links</h2>
+<ul style="padding-left:1.5rem">
+<li><a href="https://learn.microsoft.com/en-us/azure/virtual-machines/linux/overview">Azure Linux VM Overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-overview">Azure Monitor Agent</a></li>
+<li><a href="https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine">Terraform azurerm_linux_virtual_machine</a></li>
+</ul>
+</div>
+
+<footer>
+<p>terraform-azure-virtual-machine-linux &middot; Architecture Documentation &middot; Generated 2026-03-15</p>
+<p>Terraform Module for Microsoft Azure</p>
+</footer>
+
+</div>
+</body>
+</html>

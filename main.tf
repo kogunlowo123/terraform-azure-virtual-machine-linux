@@ -31,8 +31,8 @@ resource "azurerm_linux_virtual_machine" "this" {
   }
 
   identity {
-    type         = local.identity_type
-    identity_ids = local.identity_ids
+    type         = var.identity_type
+    identity_ids = var.identity_type == "UserAssigned" || var.identity_type == "SystemAssigned, UserAssigned" ? var.identity_ids : null
   }
 
   dynamic "boot_diagnostics" {
@@ -42,7 +42,7 @@ resource "azurerm_linux_virtual_machine" "this" {
     }
   }
 
-  tags = local.default_tags
+  tags = var.tags
 }
 
 resource "azurerm_managed_disk" "this" {
@@ -57,7 +57,7 @@ resource "azurerm_managed_disk" "this" {
   zone                   = var.zone
   disk_encryption_set_id = var.enable_disk_encryption ? var.disk_encryption_set_id : null
 
-  tags = local.default_tags
+  tags = var.tags
 }
 
 resource "azurerm_virtual_machine_data_disk_attachment" "this" {
@@ -80,7 +80,7 @@ resource "azurerm_virtual_machine_extension" "azure_monitor_agent" {
   auto_upgrade_minor_version = true
   automatic_upgrade_enabled  = true
 
-  tags = local.default_tags
+  tags = var.tags
 }
 
 resource "azurerm_monitor_data_collection_rule_association" "this" {
@@ -103,7 +103,7 @@ resource "azurerm_virtual_machine_extension" "custom" {
   settings                   = each.value.settings
   protected_settings         = each.value.protected_settings
 
-  tags = local.default_tags
+  tags = var.tags
 
   depends_on = [azurerm_virtual_machine_extension.azure_monitor_agent]
 }

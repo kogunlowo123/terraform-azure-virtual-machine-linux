@@ -112,7 +112,7 @@ variable "enable_boot_diagnostics" {
 }
 
 variable "boot_diagnostics_storage_uri" {
-  description = "Storage account URI for boot diagnostics. Use null for managed storage."
+  description = "Storage account URI for boot diagnostics (null for managed storage)."
   type        = string
   default     = null
 }

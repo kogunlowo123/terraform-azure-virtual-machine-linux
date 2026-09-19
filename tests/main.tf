@@ -41,7 +41,7 @@ module "test" {
   resource_group_name = azurerm_resource_group.test.name
   location            = azurerm_resource_group.test.location
 
-  admin_ssh_public_key = tls_private_key.test.public_key_openssh
+  admin_ssh_public_key  = tls_private_key.test.public_key_openssh
   network_interface_ids = [azurerm_network_interface.test.id]
 
   size = "Standard_D2s_v3"
